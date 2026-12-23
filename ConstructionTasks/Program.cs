@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace ConstructionTasks
 {
@@ -10,6 +11,14 @@ namespace ConstructionTasks
         Done = 2,
         OnHold = 3
     } 
+
+    internal static class Program
+    {
+        private static void Main()
+        {
+            Console.WriteLine("Система управления задачами строительной компании");
+        }
+    }
 
     public class Employee
     {
@@ -27,6 +36,7 @@ namespace ConstructionTasks
         public DateTime DueDate { get; set; }
         public StageStatus Status { get; set; } = StageStatus.Planned;
         public DateTime? CompletedAt { get; set; }
+        public bool IsOverdue => Status != StageStatus.Done && DateTime.Today > DueDate.Date;
     }
 
     public class Project
@@ -37,6 +47,8 @@ namespace ConstructionTasks
         public DateTime StartDate { get; set; }
         public DateTime Deadline { get; set; }
         public List<Stage> Stages { get; set; } = new();
+        public bool IsOverdue => DateTime.Today > Deadline.Date && Stages.Any(s => s.Status != StageStatus.Done);
+         public int ProgressPercent => Stages.Count == 0 ? 0 : (int)Math.Round(100.0 * Stages.Count(s => s.Status == StageStatus.Done) / Stages.Count);
     }
 
     public class AppData
@@ -47,5 +59,5 @@ namespace ConstructionTasks
         public int NextProjectId { get; set; } = 1;
         public int NextStageId { get; set; } = 1;
     }
-    
+
 }
