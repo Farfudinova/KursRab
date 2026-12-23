@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Globalization;
 
 namespace ConstructionTasks
 {
@@ -12,14 +13,6 @@ namespace ConstructionTasks
         Done = 2,
         OnHold = 3
     } 
-
-    internal static class Program
-    {
-        private static void Main()
-        {
-            Console.WriteLine("Система управления задачами строительной компании");
-        }
-    }
 
     public class Employee
     {
@@ -269,6 +262,84 @@ namespace ConstructionTasks
 
             return sb.ToString();
         }
+    }
+
+    internal static class Program
+    {
+        private static AppData _data = new();
+        private static TaskService _service = null!;
+
+        private static void Main()
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            _data = new AppData();
+            _service = new TaskService(_data);
+
+            while (true)
+            {
+                Console.WriteLine();
+                Console.WriteLine("=== Система управления задачами строительной компании ===");
+                Console.WriteLine("1. Создать проект");
+                Console.WriteLine("2. Добавить этап работ");
+                Console.WriteLine("3. Назначить ответственного сотрудника");
+                Console.WriteLine("4. Изменить статус этапа");
+                Console.WriteLine("5. Показать проекты и этапы");
+                Console.WriteLine("6. Просроченные работы");
+                Console.WriteLine("7. Отчёт о ходе выполнения проектов");
+                Console.WriteLine("8. Добавить сотрудника");
+                Console.WriteLine("9. Список сотрудников");
+                Console.WriteLine("0. Выход");
+                Console.Write("Выберите пункт: ");
+
+                switch (Console.ReadLine()?.Trim())
+                {
+                    case "0":
+                        Console.WriteLine("Выход.");
+                        return;
+                    default:
+                        Console.WriteLine("Неизвестный пункт меню.");
+                        break;
+                }
+            }
+        }
+    
+
+        private static string ReadString(string prompt, bool allowEmpty = false)
+            {
+                while (true)
+                {
+                    Console.Write(prompt);
+                    var value = Console.ReadLine()?.Trim() ?? string.Empty;
+                    if (allowEmpty || value.Length > 0)
+                        return value;
+                    Console.WriteLine("Значение не может быть пустым.");
+                }
+            }
+
+            private static int ReadInt(string prompt)
+            {
+                while (true)
+                {
+                    Console.Write(prompt);
+                    if (int.TryParse(Console.ReadLine(), out var value))
+                        return value;
+                    Console.WriteLine("Введите целое число.");
+                }
+            }
+
+            private static DateTime ReadDate(string prompt)
+            {
+                while (true)
+                {
+                    Console.Write($"{prompt} (дд.мм.гггг): ");
+                    var input = Console.ReadLine()?.Trim();
+                    if (DateTime.TryParseExact(input, "dd.MM.yyyy", CultureInfo.InvariantCulture,
+                            DateTimeStyles.None, out var date))
+                        return date.Date;
+
+                    Console.WriteLine("Неверный формат даты. Пример: 31.12.2025");
+                }
+            }
     }
 
 }
