@@ -298,6 +298,8 @@ namespace ConstructionTasks
                     case "3": AssignResponsible(); break;
                     case "4": ChangeStatus(); break;
                     case "5": ShowProjects(); break;
+                    case "6": Console.WriteLine(_service.BuildOverdueReport()); break;
+                    case "7": Console.WriteLine(_service.BuildReport()); break;
                     case "8": AddEmployee(); break;
                     case "9": ShowEmployees(); break;
                     case "0":
