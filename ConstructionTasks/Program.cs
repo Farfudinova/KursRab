@@ -293,6 +293,9 @@ namespace ConstructionTasks
 
                 switch (Console.ReadLine()?.Trim())
                 {
+                    case "1": CreateProject(); break;
+                    case "8": AddEmployee(); break;
+                    case "9": ShowEmployees(); break;
                     case "0":
                         Console.WriteLine("Выход.");
                         return;
@@ -300,6 +303,45 @@ namespace ConstructionTasks
                         Console.WriteLine("Неизвестный пункт меню.");
                         break;
                 }
+            }
+        }
+
+        private static void AddEmployee()
+        {
+            var name = ReadString("ФИО сотрудника: ");
+            var position = ReadString("Должность: ");
+            var employee = _service.AddEmployee(name, position);
+            Console.WriteLine($"Сотрудник добавлен: #{employee.Id} {employee.FullName} — {employee.Position}");
+        }
+
+        private static void ShowEmployees()
+        {
+            if (_service.Employees.Count == 0)
+            {
+                Console.WriteLine("Сотрудников пока нет.");
+                return;
+            }
+
+            Console.WriteLine("Сотрудники:");
+            foreach (var e in _service.Employees)
+                Console.WriteLine($"  #{e.Id} {e.FullName} — {e.Position}");
+        }
+
+        private static void CreateProject()
+        {
+            try
+            {
+                var name = ReadString("Название проекта: ");
+                var description = ReadString("Описание (можно пусто): ", allowEmpty: true);
+                var start = ReadDate("Дата начала");
+                var deadline = ReadDate("Срок завершения");
+
+                var project = _service.CreateProject(name, description, start, deadline);
+                Console.WriteLine($"Проект создан: #{project.Id} «{project.Name}».");
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine($"Ошибка: {ex.Message}");
             }
         }
     
@@ -340,6 +382,20 @@ namespace ConstructionTasks
                     Console.WriteLine("Неверный формат даты. Пример: 31.12.2025");
                 }
             }
+         private static void PrintProjectsShort()
+        {
+            Console.WriteLine("Проекты:");
+            foreach (var p in _service.Projects)
+                Console.WriteLine($"  #{p.Id} {p.Name} (срок {p.Deadline:dd.MM.yyyy}, этапов: {p.Stages.Count})");
+        }
+
+        private static void PrintEmployeesShort()
+        {
+            Console.WriteLine("Сотрудники:");
+            foreach (var e in _service.Employees)
+                Console.WriteLine($"  #{e.Id} {e.FullName} — {e.Position}");
+        }
+
     }
 
 }
