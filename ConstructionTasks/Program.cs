@@ -294,6 +294,10 @@ namespace ConstructionTasks
                 switch (Console.ReadLine()?.Trim())
                 {
                     case "1": CreateProject(); break;
+                    case "2": AddStage(); break;
+                    case "3": AssignResponsible(); break;
+                    case "4": ChangeStatus(); break;
+                    case "5": ShowProjects(); break;
                     case "8": AddEmployee(); break;
                     case "9": ShowEmployees(); break;
                     case "0":
@@ -345,6 +349,163 @@ namespace ConstructionTasks
             }
         }
     
+        private static void AddStage()
+        {
+            try
+            {
+                if (_service.Projects.Count == 0)
+                {
+                    Console.WriteLine("Сначала создайте проект.");
+                    return;
+                }
+
+                PrintProjectsShort();
+                var projectId = ReadInt("ID проекта: ");
+
+                var title = ReadString("Название этапа: ");
+                var start = ReadDate("Дата начала этапа");
+                var due = ReadDate("Срок выполнения этапа");
+
+                int? responsibleId = null;
+                if (_service.Employees.Count > 0)
+                {
+                    PrintEmployeesShort();
+                    var employeeId = ReadInt("ID ответственного (0 — назначить позже): ");
+                    if (employeeId != 0)
+                        responsibleId = employeeId;
+                }
+
+                var stage = _service.AddStage(projectId, title, start, due, responsibleId);
+                Console.WriteLine($"Этап #{stage.Id} «{stage.Title}» добавлен в проект.");
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine($"Ошибка: {ex.Message}");
+            }
+        }
+
+        private static void AssignResponsible()
+        {
+            try
+            {
+                if (_service.Projects.Count == 0 || _service.Employees.Count == 0)
+                {
+                    Console.WriteLine("Нужны хотя бы один проект и один сотрудник.");
+                    return;
+                }
+
+                PrintProjectsShort();
+                var projectId = ReadInt("ID проекта: ");
+                var project = _service.GetProject(projectId);
+
+                if (project.Stages.Count == 0)
+                {
+                    Console.WriteLine("В проекте нет этапов.");
+                    return;
+                }
+
+                foreach (var s in project.Stages)
+                    Console.WriteLine($"  #{s.Id} {s.Title} — {TaskService.StatusName(s.Status)} | " +
+                                      $"ответственный: {_service.GetEmployeeName(s.ResponsibleId)}");
+
+                var stageId = ReadInt("ID этапа: ");
+
+                PrintEmployeesShort();
+                var employeeId = ReadInt("ID сотрудника: ");
+
+                _service.AssignResponsible(projectId, stageId, employeeId);
+                Console.WriteLine("Ответственный назначен.");
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine($"Ошибка: {ex.Message}");
+            }
+        }
+
+        private static void ChangeStatus()
+        {
+            try
+            {
+                if (_service.Projects.Count == 0)
+                {
+                    Console.WriteLine("Проектов пока нет.");
+                    return;
+                }
+
+                PrintProjectsShort();
+                var projectId = ReadInt("ID проекта: ");
+                var project = _service.GetProject(projectId);
+
+                if (project.Stages.Count == 0)
+                {
+                    Console.WriteLine("В проекте нет этапов.");
+                    return;
+                }
+
+                foreach (var s in project.Stages)
+                    Console.WriteLine($"  #{s.Id} {s.Title} — {TaskService.StatusName(s.Status)} | " +
+                                      $"срок {s.DueDate:dd.MM.yyyy}");
+
+                var stageId = ReadInt("ID этапа: ");
+
+                Console.WriteLine("Новый статус:");
+                Console.WriteLine("  1 — Запланирован");
+                Console.WriteLine("  2 — В работе");
+                Console.WriteLine("  3 — Завершён");
+                Console.WriteLine("  4 — Приостановлен");
+                var choice = ReadInt("Выберите статус: ");
+
+                var status = choice switch
+                {
+                    1 => StageStatus.Planned,
+                    2 => StageStatus.InProgress,
+                    3 => StageStatus.Done,
+                    4 => StageStatus.OnHold,
+                    _ => throw new InvalidOperationException("Неверный номер статуса.")
+                };
+
+                _service.ChangeStatus(projectId, stageId, status);
+                Console.WriteLine($"Статус этапа изменён на «{TaskService.StatusName(status)}».");
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.WriteLine($"Ошибка: {ex.Message}");
+            }
+        }
+
+        private static void ShowProjects()
+        {
+            if (_service.Projects.Count == 0)
+            {
+                Console.WriteLine("Проектов пока нет.");
+                return;
+            }
+
+            foreach (var p in _service.Projects)
+            {
+                var status = p.IsOverdue ? "ПРОСРОЧЕН" : "в графике";
+                Console.WriteLine();
+                Console.WriteLine($"Проект #{p.Id} «{p.Name}» — {status}");
+                Console.WriteLine($"  Описание: {(string.IsNullOrWhiteSpace(p.Description) ? "—" : p.Description)}");
+                Console.WriteLine($"  Период: {p.StartDate:dd.MM.yyyy} — {p.Deadline:dd.MM.yyyy}");
+                Console.WriteLine($"  Прогресс: {p.ProgressPercent}%");
+
+                if (p.Stages.Count == 0)
+                {
+                    Console.WriteLine("  Этапы не добавлены.");
+                    continue;
+                }
+
+                foreach (var s in p.Stages)
+                {
+                    var mark = s.IsOverdue ? " [ПРОСРОЧЕН]" : string.Empty;
+                    Console.WriteLine($"    #{s.Id} {s.Title} — {TaskService.StatusName(s.Status)}{mark}");
+                    Console.WriteLine($"       Срок: {s.StartDate:dd.MM.yyyy} — {s.DueDate:dd.MM.yyyy}; " +
+                                      $"ответственный: {_service.GetEmployeeName(s.ResponsibleId)}");
+                }
+            }
+        }
+
 
         private static string ReadString(string prompt, bool allowEmpty = false)
             {
