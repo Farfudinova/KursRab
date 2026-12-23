@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 namespace ConstructionTasks
 {
@@ -167,6 +168,106 @@ namespace ConstructionTasks
             return employee == null
                 ? $"(ID {employeeId})"
                 : $"{employee.FullName} ({employee.Position})";
+        }
+
+        public List<(Project Project, Stage Stage)> GetOverdueStages() =>
+            (from p in _data.Projects
+             from s in p.Stages
+             where s.IsOverdue
+             orderby s.DueDate
+             select (p, s)).ToList();
+
+        public string BuildOverdueReport()
+        {
+            var overdue = GetOverdueStages();
+            var sb = new StringBuilder();
+
+            sb.AppendLine();
+            sb.AppendLine($"=== ПРОСРОЧЕННЫЕ РАБОТЫ на {DateTime.Today:dd.MM.yyyy} ===");
+
+            if (overdue.Count == 0)
+            {
+                sb.AppendLine("Просроченных этапов нет.");
+                return sb.ToString();
+            }
+
+            sb.AppendLine($"Найдено просроченных этапов: {overdue.Count}");
+            sb.AppendLine();
+
+            foreach (var (project, stage) in overdue)
+            {
+                var days = (DateTime.Today - stage.DueDate.Date).Days;
+                sb.AppendLine($"Проект «{project.Name}» (ID {project.Id})");
+                sb.AppendLine($"  Этап #{stage.Id}: {stage.Title}");
+                sb.AppendLine($"  Срок: {stage.DueDate:dd.MM.yyyy} — просрочено на {days} дн.");
+                sb.AppendLine($"  Статус: {StatusName(stage.Status)}");
+                sb.AppendLine($"  Ответственный: {GetEmployeeName(stage.ResponsibleId)}");
+                sb.AppendLine();
+            }
+
+            var overdueProjects = _data.Projects.Where(p => p.IsOverdue).ToList();
+            if (overdueProjects.Count > 0)
+            {
+                sb.AppendLine("Проекты с истёкшим сроком:");
+                foreach (var p in overdueProjects)
+                    sb.AppendLine($"  - «{p.Name}»: срок {p.Deadline:dd.MM.yyyy}, готовность {p.ProgressPercent}%");
+            }
+
+            return sb.ToString();
+        }
+
+        public string BuildReport()
+        {
+            var sb = new StringBuilder();
+            var projects = _data.Projects;
+            var stages = projects.SelectMany(p => p.Stages).ToList();
+
+            sb.AppendLine();
+            sb.AppendLine("==========================================================");
+            sb.AppendLine($"ОТЧЁТ О ХОДЕ ВЫПОЛНЕНИЯ ПРОЕКТОВ на {DateTime.Today:dd.MM.yyyy}");
+            sb.AppendLine("==========================================================");
+            sb.AppendLine($"Проектов: {projects.Count} | Этапов: {stages.Count} | " +
+                          $"Завершено: {stages.Count(s => s.Status == StageStatus.Done)} | " +
+                          $"Просрочено: {stages.Count(s => s.IsOverdue)}");
+            sb.AppendLine();
+
+            if (projects.Count == 0)
+            {
+                sb.AppendLine("Проектов пока нет.");
+                return sb.ToString();
+            }
+
+            foreach (var project in projects)
+            {
+                var done = project.Stages.Count(s => s.Status == StageStatus.Done);
+                var overdue = project.Stages.Count(s => s.IsOverdue);
+                var statusText = project.IsOverdue ? "ПРОСРОЧЕН" : "в графике";
+
+                sb.AppendLine($"Проект #{project.Id}: «{project.Name}»");
+                sb.AppendLine($"  Период: {project.StartDate:dd.MM.yyyy} — {project.Deadline:dd.MM.yyyy}");
+                sb.AppendLine($"  Прогресс: {project.ProgressPercent}% ({done} из {project.Stages.Count} этапов)");
+                sb.AppendLine($"  Состояние: {statusText}, просроченных этапов: {overdue}");
+
+                if (project.Stages.Count == 0)
+                {
+                    sb.AppendLine("  Этапы не добавлены.");
+                    sb.AppendLine();
+                    continue;
+                }
+
+                sb.AppendLine("  Этапы:");
+                foreach (var stage in project.Stages)
+                {
+                    var mark = stage.IsOverdue ? " [ПРОСРОЧЕН]" : string.Empty;
+                    sb.AppendLine($"    #{stage.Id} {stage.Title}");
+                    sb.AppendLine($"       Срок: {stage.StartDate:dd.MM.yyyy} — {stage.DueDate:dd.MM.yyyy}" +
+                                  $" | Статус: {StatusName(stage.Status)}{mark}");
+                    sb.AppendLine($"       Ответственный: {GetEmployeeName(stage.ResponsibleId)}");
+                }
+                sb.AppendLine();
+            }
+
+            return sb.ToString();
         }
     }
 
