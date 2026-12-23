@@ -60,4 +60,79 @@ namespace ConstructionTasks
         public int NextStageId { get; set; } = 1;
     }
 
+    public class TaskService
+    {
+        private readonly AppData _data;
+
+        public TaskService(AppData data) => _data = data;
+
+        public IReadOnlyList<Project> Projects => _data.Projects;
+        public IReadOnlyList<Employee> Employees => _data.Employees;
+
+        public Employee AddEmployee(string fullName, string position)
+        {
+            var employee = new Employee
+            {
+                Id = _data.NextEmployeeId++,
+                FullName = fullName,
+                Position = position
+            };
+            _data.Employees.Add(employee);
+            return employee;
+        }
+
+        public Project CreateProject(string name, string description, DateTime startDate, DateTime deadline)
+        {
+            if (deadline < startDate)
+                throw new InvalidOperationException("Срок проекта не может быть раньше даты начала.");
+
+            var project = new Project
+            {
+                Id = _data.NextProjectId++,
+                Name = name,
+                Description = description,
+                StartDate = startDate,
+                Deadline = deadline
+            };
+            _data.Projects.Add(project);
+            return project;
+        }
+
+        public Project GetProject(int projectId) =>
+            _data.Projects.FirstOrDefault(p => p.Id == projectId)
+            ?? throw new InvalidOperationException($"Проект с ID {projectId} не найден.");
+
+        public Stage AddStage(int projectId, string title, DateTime startDate,
+                              DateTime dueDate, int? responsibleId)
+        {
+            var project = GetProject(projectId);
+
+            if (dueDate < startDate)
+                throw new InvalidOperationException("Срок этапа не может быть раньше даты начала.");
+
+            if (responsibleId.HasValue && _data.Employees.All(e => e.Id != responsibleId.Value))
+                throw new InvalidOperationException($"Сотрудник с ID {responsibleId} не найден.");
+
+            var stage = new Stage
+            {
+                Id = _data.NextStageId++,
+                Title = title,
+                StartDate = startDate,
+                DueDate = dueDate,
+                ResponsibleId = responsibleId
+            };
+            project.Stages.Add(stage);
+            return stage;
+        }
+
+        public Stage GetStage(int projectId, int stageId)
+        {
+            var project = GetProject(projectId);
+            return project.Stages.FirstOrDefault(s => s.Id == stageId)
+                ?? throw new InvalidOperationException(
+                    $"Этап с ID {stageId} не найден в проекте «{project.Name}».");
+        }
+
+    }
+
 }
