@@ -133,6 +133,41 @@ namespace ConstructionTasks
                     $"Этап с ID {stageId} не найден в проекте «{project.Name}».");
         }
 
+        public void AssignResponsible(int projectId, int stageId, int employeeId)
+        {
+            if (_data.Employees.All(e => e.Id != employeeId))
+                throw new InvalidOperationException($"Сотрудник с ID {employeeId} не найден.");
+
+            var stage = GetStage(projectId, stageId);
+            stage.ResponsibleId = employeeId;
+        }
+
+        public void ChangeStatus(int projectId, int stageId, StageStatus status)
+        {
+            var stage = GetStage(projectId, stageId);
+            stage.Status = status;
+            stage.CompletedAt = status == StageStatus.Done ? DateTime.Today : null;
+        }
+
+        public static string StatusName(StageStatus status) => status switch
+        {
+            StageStatus.Planned => "Запланирован",
+            StageStatus.InProgress => "В работе",
+            StageStatus.Done => "Завершён",
+            StageStatus.OnHold => "Приостановлен",
+            _ => status.ToString()
+        };
+
+        public string GetEmployeeName(int? employeeId)
+        {
+            if (!employeeId.HasValue)
+                return "не назначен";
+
+            var employee = _data.Employees.FirstOrDefault(e => e.Id == employeeId.Value);
+            return employee == null
+                ? $"(ID {employeeId})"
+                : $"{employee.FullName} ({employee.Position})";
+        }
     }
 
 }
